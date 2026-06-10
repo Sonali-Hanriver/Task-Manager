@@ -7,7 +7,7 @@ import { TaskCard } from "@/components/TaskCard";
 import { Avatar, PriorityPill } from "@/components/ui";
 import { TaskModal } from "@/components/modals/TaskModal";
 import { SearchIcon } from "@/components/icons";
-import { tasksApi } from "@/lib/api";
+import { tasksApi, meApi } from "@/lib/api";
 import { STATUSES, PRIORITIES } from "@/lib/types";
 import { fmt, isOverdue } from "@/lib/ui";
 import type { Task, TaskStatus } from "@/lib/types";
@@ -45,7 +45,10 @@ export default function TasksPage() {
   async function moveTask(taskId: number, newStatus: TaskStatus) {
     const t = visibleTasks.find((x) => x.id === taskId);
     if (!t || t.status === newStatus) return;
-    await tasksApi.update(taskId, { status: newStatus });
+    // Users update status of their own tasks via the user-scoped endpoint;
+    // admins use the general task endpoint.
+    if (isAdmin) await tasksApi.update(taskId, { status: newStatus });
+    else await meApi.updateTaskStatus(taskId, newStatus);
     await refresh();
     toast("Moved to " + newStatus);
   }

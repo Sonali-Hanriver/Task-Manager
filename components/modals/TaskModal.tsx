@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Modal } from "@/components/Modal";
 import { useAuth, useToast } from "@/app/providers";
 import { useWorkspace } from "@/components/Workspace";
-import { tasksApi } from "@/lib/api";
+import { tasksApi, meApi } from "@/lib/api";
 import { STATUSES, PRIORITIES } from "@/lib/types";
 import type { Task, TaskStatus, Priority } from "@/lib/types";
 
@@ -50,11 +50,21 @@ export function TaskModal({
     setErr("");
     try {
       if (task) {
-        // Status-only update for non-admins; full update otherwise.
-        const patch = canEdit
-          ? { title: title.trim(), desc: desc.trim(), status, priority, due, assigneeId, projectId }
-          : { status };
-        await tasksApi.update(task.id, patch);
+        // Admins do a full update; non-admins may only change the status of a
+        // task assigned to them, via the user-scoped status endpoint.
+        if (canEdit) {
+          await tasksApi.update(task.id, {
+            title: title.trim(),
+            desc: desc.trim(),
+            status,
+            priority,
+            due,
+            assigneeId,
+            projectId,
+          });
+        } else {
+          await meApi.updateTaskStatus(task.id, status);
+        }
       } else {
         await tasksApi.create({
           title: title.trim(),

@@ -12,6 +12,7 @@ import type {
   User,
   Project,
   Task,
+  TaskStatus,
   UserCreate,
   UserUpdate,
   ProjectCreate,
@@ -82,6 +83,8 @@ export const tasksApi = {
 export const meApi = {
   tasks: () => request<Task[]>(`${BASE.me}/tasks`),
   projects: () => request<Project[]>(`${BASE.me}/projects`),
+  updateTaskStatus: (id: number, status: TaskStatus) =>
+    request<Task>(`${BASE.me}/tasks/${id}/status`, { method: "PATCH", ...jsonBody({ status }) }),
   updateProfile: (data: {
     name?: string;
     email?: string;
